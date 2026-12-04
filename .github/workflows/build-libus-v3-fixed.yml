@@ -1,0 +1,38 @@
+name: Build Libus Photo Studio v3 fixed IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract native iOS project
+        shell: bash
+        run: |
+          shopt -s nullglob
+          archives=(PhotoStudio-iOS-project-v3-ai-update-samkit-fix*.zip)
+          if (( ${#archives[@]} != 1 )); then
+            echo "Expected exactly one fixed ZIP; found ${#archives[@]}"
+            ls -lah
+            exit 1
+          fi
+          unzip -q "${archives[0]}"
+      - name: Check project and bundled dependency
+        run: python3 PhotoStudioIOS/scripts/validate-project.py
+      - name: Build and package unsigned IPA
+        run: bash PhotoStudioIOS/scripts/build-ipa.sh
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Libus-Photo-Studio-v3-unsigned-IPA
+          path: Libus-Photo-Studio-v3-unsigned.ipa
+          retention-days: 7
+          compression-level: 0
